@@ -1,6 +1,14 @@
+import { NextResponse } from "next/server";
 import type { FeatureRow } from "@/db/schema";
 import type { FeatureDTO } from "./types";
 import type { Geometry, Kind } from "./geo";
+
+/** Turn an unexpected database error into a JSON reply with a readable message. */
+export function fail(e: unknown) {
+  console.error("[api]", e);
+  const message = e instanceof Error ? e.message : "Server error";
+  return NextResponse.json({ error: `Database error: ${message}` }, { status: 500 });
+}
 
 export function toFeatureDTO(r: FeatureRow): FeatureDTO {
   return {
