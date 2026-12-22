@@ -3,10 +3,12 @@ import { asc, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { layers } from "@/db/schema";
 import { fail, sanitizeColor, sanitizeStr } from "@/lib/server";
+import { forbidden, getSession, unauthorized } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  if (!(await getSession())) return unauthorized();
   try {
     const db = getDb();
     let rows = await db.select().from(layers).orderBy(asc(layers.sortOrder), asc(layers.id));
@@ -31,6 +33,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const session = await getSession();
+  if (!session) return unauthorized();
+  if (session.role !== "admin") return forbidden();
   try {
     const db = getDb();
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;

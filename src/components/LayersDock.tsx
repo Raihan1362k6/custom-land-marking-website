@@ -10,6 +10,8 @@ type Props = {
   features: FeatureDTO[];
   hidden: Set<number>;
   base: Base;
+  /** View-only account: hide layer editing, adding and import. */
+  canEdit: boolean;
   onBase: (b: Base) => void;
   onToggle: (id: number) => void;
   onAll: () => void;
@@ -100,18 +102,20 @@ export default function LayersDock(p: Props) {
                     {s.n}
                     {s.area > 0 ? ` · ${shortArea(s.area)}` : ""}
                   </span>
-                  <button
-                    className="icon-btn sm"
-                    aria-label={`Edit layer ${l.name}`}
-                    onClick={() => {
-                      setEditing(editing === l.id ? null : l.id);
-                      setConfirmDel(false);
-                    }}
-                  >
-                    ⋯
-                  </button>
+                  {p.canEdit && (
+                    <button
+                      className="icon-btn sm"
+                      aria-label={`Edit layer ${l.name}`}
+                      onClick={() => {
+                        setEditing(editing === l.id ? null : l.id);
+                        setConfirmDel(false);
+                      }}
+                    >
+                      ⋯
+                    </button>
+                  )}
                 </div>
-                {editing === l.id && (
+                {p.canEdit && editing === l.id && (
                   <div className="layer-edit">
                     <input
                       defaultValue={l.name}
@@ -171,7 +175,7 @@ export default function LayersDock(p: Props) {
           )}
         </div>
 
-        {adding ? (
+        {p.canEdit && (adding ? (
           <div className="layer-new">
             <input
               autoFocus
@@ -207,26 +211,30 @@ export default function LayersDock(p: Props) {
           <button className="add-layer" onClick={() => setAdding(true)}>
             + New layer
           </button>
-        )}
+        ))}
 
         <div className="layers-foot">
           <button className="btn sm" onClick={p.onExport}>
             Export GeoJSON
           </button>
-          <button className="btn sm" onClick={() => fileRef.current?.click()}>
-            Import
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".geojson,.json,application/geo+json,application/json"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) p.onImport(file);
-              e.target.value = "";
-            }}
-          />
+          {p.canEdit && (
+            <>
+              <button className="btn sm" onClick={() => fileRef.current?.click()}>
+                Import
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".geojson,.json,application/geo+json,application/json"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) p.onImport(file);
+                  e.target.value = "";
+                }}
+              />
+            </>
+          )}
         </div>
       </nav>
     </div>

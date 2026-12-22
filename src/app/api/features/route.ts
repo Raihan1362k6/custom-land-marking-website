@@ -4,10 +4,12 @@ import { getDb } from "@/db";
 import { features, layers } from "@/db/schema";
 import { isValidGeometry, kindOf, measureGeometry } from "@/lib/geo";
 import { fail, pickFeatureFields, toFeatureDTO } from "@/lib/server";
+import { forbidden, getSession, unauthorized } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  if (!(await getSession())) return unauthorized();
   try {
     const db = getDb();
     const rows = await db.select().from(features).orderBy(asc(features.id));
@@ -18,6 +20,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const session = await getSession();
+  if (!session) return unauthorized();
+  if (session.role !== "admin") return forbidden();
   try {
     const db = getDb();
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;

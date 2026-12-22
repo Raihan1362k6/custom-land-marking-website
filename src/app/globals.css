@@ -986,3 +986,121 @@ select option {
     display: none;
   }
 }
+
+/* ---------- account button (top bar) ---------- */
+#account-btn {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  box-shadow: var(--lift);
+  color: var(--fg-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+#account-btn:hover {
+  color: var(--fg);
+}
+#account-btn .role {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+#account-btn .role.admin {
+  background: rgba(63, 185, 80, 0.16);
+  color: var(--ok);
+}
+#account-btn .role.view {
+  background: rgba(88, 166, 255, 0.16);
+  color: var(--accent);
+}
+#account-btn .who {
+  color: var(--fg-3);
+}
+@media (max-width: 760px) {
+  #account-btn {
+    padding: 0 10px;
+  }
+  #account-btn .who,
+  #account-btn .role {
+    display: none;
+  }
+}
+
+/* ---------- login page ---------- */
+#login {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(900px 500px at 50% 0%, #16202b 0%, var(--bg) 70%);
+  color: var(--fg);
+}
+#login .card {
+  width: min(360px, 100%);
+  padding: 26px 24px 24px;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  box-shadow: var(--lift);
+}
+#login h1 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+#login .sub {
+  margin: 0 0 18px;
+  color: var(--fg-2);
+  font-size: 12.5px;
+}
+#login label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  color: var(--fg-2);
+}
+#login input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  color: var(--fg);
+  font-size: 14px;
+  outline: none;
+}
+#login input:focus {
+  border-color: var(--accent);
+}
+#login .err {
+  margin: 0 0 12px;
+  color: var(--danger);
+  font-size: 12.5px;
+}
+#login button[type="submit"] {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 0;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+#login button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

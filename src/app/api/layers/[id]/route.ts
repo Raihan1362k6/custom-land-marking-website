@@ -3,12 +3,16 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { layers } from "@/db/schema";
 import { fail, sanitizeColor, sanitizeStr } from "@/lib/server";
+import { forbidden, getSession, unauthorized } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, ctx: Ctx) {
+  const session = await getSession();
+  if (!session) return unauthorized();
+  if (session.role !== "admin") return forbidden();
   try {
     const db = getDb();
     const id = Number((await ctx.params).id);
@@ -29,6 +33,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
 }
 
 export async function DELETE(_req: Request, ctx: Ctx) {
+  const session = await getSession();
+  if (!session) return unauthorized();
+  if (session.role !== "admin") return forbidden();
   try {
     const db = getDb();
     const id = Number((await ctx.params).id);

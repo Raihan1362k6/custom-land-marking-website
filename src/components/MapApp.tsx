@@ -23,7 +23,7 @@ import {
   FOCUS_PLACES,
 } from "@/lib/focus";
 import { buildStyle, EMPTY, setBase, type Base } from "@/lib/map-style";
-import type { FeatureDTO, LayerDTO } from "@/lib/types";
+import type { FeatureDTO, LayerDTO, Role } from "@/lib/types";
 import Panel from "./Panel";
 import Palette, { type Command, type Town } from "./Palette";
 import LayersDock from "./LayersDock";
@@ -49,7 +49,8 @@ const satFilter = (base: Base, zoom: number): string => {
 };
 const SAT_HI_ZOOM = 17.2;
 
-export default function MapApp() {
+export default function MapApp({ role, username }: { role: Role; username: string }) {
+  const canEdit = role === "admin";
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const baseRef = useRef<Base>("dark");
@@ -178,6 +179,7 @@ export default function MapApp() {
 
   const createFeature = useCallback(
     async (geometry: Geometry) => {
+      if (!canEdit) return;
       const kind: Mode =
         geometry.type === "Point" ? "point" : geometry.type === "LineString" ? "line" : "polygon";
       const layer = layerFor(kind);
@@ -208,7 +210,7 @@ export default function MapApp() {
         toast(e instanceof Error ? e.message : "Could not save.");
       }
     },
-    [layerFor, toast],
+    [layerFor, toast, canEdit],
   );
 
   const deleteFeature = useCallback(
@@ -251,6 +253,7 @@ export default function MapApp() {
 
   const startMode = useCallback(
     (m: Mode) => {
+      if (!canEdit && m !== "idle") return;
       cursorRef.current = null;
       setDraft([]);
       setPaletteOpen(false);
@@ -261,7 +264,7 @@ export default function MapApp() {
       }
       setMode((cur) => (cur === m ? "idle" : m));
     },
-    [select, toast],
+    [select, toast, canEdit],
   );
 
   const draftColor = useCallback(
@@ -398,6 +401,7 @@ export default function MapApp() {
     map.on("click", (e) => {
       const { mode: m, draft: d } = S.current;
       if (m === "point") {
+        if (!canEdit) return;
         void createFeature({ type: "Point", coordinates: [e.lngLat.lng, e.lngLat.lat] });
         setMode("idle");
         return;
@@ -817,9 +821,13 @@ export default function MapApp() {
 
   const commands = useMemo<Command[]>(
     () => [
-      { id: "plot", title: "Mark a land plot", hint: "draw polygon boundary", run: () => startMode("polygon") },
-      { id: "pin", title: "Drop a marker", hint: "pin place point", run: () => startMode("point") },
-      { id: "line", title: "Draw a line", hint: "road path canal boundary", run: () => startMode("line") },
+      ...(canEdit
+        ? ([   
+            { id: "plot", title: "Mark a land plot", hint: "draw polygon boundary", run: () => startMode("polygon") },
+            { id: "pin", title: "Drop a marker", hint: "pin place point", run: () => startMode("point") },
+            { id: "line", title: "Draw a line", hint: "road path canal boundary", run: () => startMode("line") },
+          ] as Command[])
+        : []),
       { id: "sat", title: "Satellite imagery", hint: "aerial photo", run: () => setBaseState("sat") },
       { id: "dark", title: "Dark map", hint: "night style", run: () => setBaseState("dark") },
       { id: "street", title: "Street map", hint: "light map", run: () => setBaseState("street") },
@@ -837,7 +845,7 @@ export default function MapApp() {
       { id: "export", title: "Export GeoJSON", hint: "download backup", run: exportGeoJSON },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [startMode, locate, fitDistrict, fitWholeDistrict, features, layers],
+    [startMode, locate, fitDistrict, fitWholeDistrict, features, layers, canEdit],
   );
 
   const selected = features.find((f) => f.id === selectedId) ?? null;
@@ -851,6 +859,15 @@ export default function MapApp() {
   const chooseBase = (b: Base) => {
     if (b !== "sat") setPrevBase(b);
     setBaseState(b);
+  };
+
+  const logout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      /* go to login anyway */
+    }
+    window.location.href = "/login";
   };
 
   const visibleCount = layers.filter((l) => !hidden.has(l.id)).length;
@@ -919,6 +936,11 @@ export default function MapApp() {
           </span>
           <span className="lbl">Layers</span>
         </button>
+        <button id="account-btn" type="button" onClick={logout} title={`Signed in as ${username}`}>
+          <span className={`role ${canEdit ? "admin" : "view"}`}>{canEdit ? "Admin" : "View only"}</span>
+          <span className="who">{username}</span>
+          <span className="out">Log out</span>
+        </button>
       </header>
 
       {layersOpen && (
@@ -928,6 +950,7 @@ export default function MapApp() {
           hidden={hidden}
           base={base}
           onBase={chooseBase}
+          canEdit={canEdit}
           onToggle={toggleLayer}
           onAll={() => setHidden(new Set())}
           onNone={() => setHidden(new Set([0, ...layers.map((l) => l.id)]))}
@@ -946,6 +969,8 @@ export default function MapApp() {
           <svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 2 L3 12.5 L6 10 L8 14 L9.8 13.2 L7.9 9.2 L11.8 9 Z" fill="currentColor" /></svg>
           <span>Select</span>
         </button>
+        {canEdit && (
+        <>
         <button className={mode === "polygon" ? "on" : ""} onClick={() => startMode("polygon")} title="Mark a land plot">
           <svg viewBox="0 0 16 16" width="16" height="16"><path d="M2.5 5 L8 2 L13.5 6 L12 13 L4 13.5 Z" fill="currentColor" fillOpacity=".25" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
           <span>Plot</span>
@@ -959,6 +984,8 @@ export default function MapApp() {
           <span>Line</span>
         </button>
         <i className="sep" />
+        </>
+        )}
         <button onClick={locate} title="My location">
           <svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8 1.5 V4 M8 12 V14.5 M1.5 8 H4 M12 8 H14.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           <span>Me</span>
@@ -1005,9 +1032,11 @@ export default function MapApp() {
               {searchPin.lat.toFixed(5)}, {searchPin.lon.toFixed(5)}
             </span>
           </div>
-          <button className="btn primary sm" onClick={saveSearchPin}>
-            Save marker
-          </button>
+          {canEdit && (
+            <button className="btn primary sm" onClick={saveSearchPin}>
+              Save marker
+            </button>
+          )}
           <button className="icon-btn" aria-label="Dismiss" onClick={clearPin}>
             &times;
           </button>
@@ -1021,6 +1050,7 @@ export default function MapApp() {
           saving={saving}
           editing={editing}
           autoFocus={justCreated}
+          readOnly={!canEdit}
           onChange={(p) => {
             // changing layer also adopts that layer's colour
             if ("layerId" in p && p.layerId) {

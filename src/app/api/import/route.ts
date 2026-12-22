@@ -4,11 +4,15 @@ import { getDb } from "@/db";
 import { features, layers } from "@/db/schema";
 import { isValidGeometry, kindOf, measureGeometry } from "@/lib/geo";
 import { fail, pickFeatureFields, toFeatureDTO } from "@/lib/server";
+import { forbidden, getSession, unauthorized } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 /** Import a GeoJSON FeatureCollection (e.g. a previous export). */
 export async function POST(req: Request) {
+  const session = await getSession();
+  if (!session) return unauthorized();
+  if (session.role !== "admin") return forbidden();
   try {
     const db = getDb();
     const body = (await req.json().catch(() => null)) as {

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { getSession, unauthorized } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 // Proxy to OpenStreetMap Nominatim, biased to Dakshin Dinajpur.
 export async function GET(req: Request) {
+  if (!(await getSession())) return unauthorized();
   const q = new URL(req.url).searchParams.get("q")?.trim();
   if (!q || q.length < 2) return NextResponse.json([]);
   // Search inside Dakshin Dinajpur district.

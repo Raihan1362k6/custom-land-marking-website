@@ -10,6 +10,8 @@ type Props = {
   saving: "idle" | "saving" | "saved" | "error";
   editing: boolean;
   autoFocus: boolean;
+  /** View-only account: show the data, but no edit controls. */
+  readOnly: boolean;
   onChange: (patch: Partial<FeatureDTO>) => void;
   onToggleEdit: () => void;
   onZoom: () => void;
@@ -25,6 +27,7 @@ export default function Panel({
   saving,
   editing,
   autoFocus,
+  readOnly,
   onChange,
   onToggleEdit,
   onZoom,
@@ -64,11 +67,13 @@ export default function Panel({
           <i className="swatch" />
           {KIND_LABEL[f.kind]}
         </span>
-        <span className={`save-state ${saving}`}>
-          {saving === "saving" && "Saving…"}
-          {saving === "saved" && "Saved ✓"}
-          {saving === "error" && "Save failed"}
-        </span>
+        {!readOnly && (
+          <span className={`save-state ${saving}`}>
+            {saving === "saving" && "Saving…"}
+            {saving === "saved" && "Saved ✓"}
+            {saving === "error" && "Save failed"}
+          </span>
+        )}
         <button className="icon-btn" onClick={onClose} aria-label="Close panel">
           &times;
         </button>
@@ -81,6 +86,7 @@ export default function Panel({
             ref={nameRef}
             value={f.name}
             placeholder={f.kind === "polygon" ? "e.g. North paddy field" : "Give it a name"}
+            readOnly={readOnly}
             onChange={(e) => onChange({ name: e.target.value })}
           />
         </label>
@@ -90,6 +96,7 @@ export default function Panel({
             <span>Layer</span>
             <select
               value={f.layerId ?? ""}
+              disabled={readOnly}
               onChange={(e) => {
                 const id = e.target.value === "" ? null : Number(e.target.value);
                 onChange({ layerId: id });
@@ -103,6 +110,7 @@ export default function Panel({
               ))}
             </select>
           </label>
+          {!readOnly && (
           <div className="field">
             <span>Highlight colour</span>
             <div className="swatches">
@@ -124,6 +132,7 @@ export default function Panel({
               </label>
             </div>
           </div>
+          )}
         </div>
 
         {f.kind === "polygon" && (
@@ -152,12 +161,17 @@ export default function Panel({
             <div className="row2">
               <label className="field">
                 <span>Plot / Dag no.</span>
-                <input value={f.plotNo} onChange={(e) => onChange({ plotNo: e.target.value })} />
+                <input
+                  value={f.plotNo}
+                  readOnly={readOnly}
+                  onChange={(e) => onChange({ plotNo: e.target.value })}
+                />
               </label>
               <label className="field">
                 <span>Khatian no.</span>
                 <input
                   value={f.khatianNo}
+                  readOnly={readOnly}
                   onChange={(e) => onChange({ khatianNo: e.target.value })}
                 />
               </label>
@@ -165,11 +179,19 @@ export default function Panel({
             <div className="row2">
               <label className="field">
                 <span>Mouza</span>
-                <input value={f.mouza} onChange={(e) => onChange({ mouza: e.target.value })} />
+                <input
+                  value={f.mouza}
+                  readOnly={readOnly}
+                  onChange={(e) => onChange({ mouza: e.target.value })}
+                />
               </label>
               <label className="field">
                 <span>Owner</span>
-                <input value={f.owner} onChange={(e) => onChange({ owner: e.target.value })} />
+                <input
+                  value={f.owner}
+                  readOnly={readOnly}
+                  onChange={(e) => onChange({ owner: e.target.value })}
+                />
               </label>
             </div>
           </>
@@ -188,6 +210,7 @@ export default function Panel({
             rows={4}
             value={f.notes}
             placeholder="Crop, boundaries, disputes, who to call…"
+            readOnly={readOnly}
             onChange={(e) => onChange({ notes: e.target.value })}
           />
         </label>
@@ -211,20 +234,23 @@ export default function Panel({
         <button className="btn" onClick={onZoom}>
           Zoom to
         </button>
-        <button className={`btn ${editing ? "primary" : ""}`} onClick={onToggleEdit}>
-          {editing ? "Done editing" : f.kind === "point" ? "Move pin" : "Edit shape"}
-        </button>
-        {confirmDel ? (
-          <button className="btn danger solid" onClick={onDelete}>
-            Confirm delete
-          </button>
-        ) : (
-          <button className="btn danger" onClick={() => setConfirmDel(true)}>
-            Delete
+        {!readOnly && (
+          <button className={`btn ${editing ? "primary" : ""}`} onClick={onToggleEdit}>
+            {editing ? "Done editing" : f.kind === "point" ? "Move pin" : "Edit shape"}
           </button>
         )}
+        {!readOnly &&
+          (confirmDel ? (
+            <button className="btn danger solid" onClick={onDelete}>
+              Confirm delete
+            </button>
+          ) : (
+            <button className="btn danger" onClick={() => setConfirmDel(true)}>
+              Delete
+            </button>
+          ))}
       </footer>
-      {editing && (
+      {!readOnly && editing && (
         <p className="hint-line">
           Drag white dots to reshape. Drag the faint dots between them to add a corner.
           Double-click a corner to remove it.

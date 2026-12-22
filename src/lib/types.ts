@@ -1,5 +1,8 @@
 import type { Geometry, Kind } from "./geo";
 
+/** admin = can view and edit. viewer = view only. */
+export type Role = "admin" | "viewer";
+
 export type LayerDTO = {
   id: number;
   name: string;
