@@ -1,0 +1,23 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next
+/out
+next-env.d.ts
+*.tsbuildinfo
+
+# local database
+/.pgdata
+
+# generated worker file
+/public/maplibre
+
+# env files
+.env
+.env*.local
+
+# tooling / local files
+/.freebuff
+/scripts/temp
+*.log
