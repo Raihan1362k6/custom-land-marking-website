@@ -6,9 +6,23 @@ const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsPostgresqlDb?: ReturnType<typeof drizzle>;
 };
 
+/**
+ * Connection string from the environment.
+ * DATABASE_URL is ours. The POSTGRES_* names are added by the Supabase
+ * integration for Vercel, so the app works with either one.
+ */
+function connectionString(): string | undefined {
+  return (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL_NON_POOLING
+  );
+}
+
 /** Create the connection pool on first use, so builds do not need DATABASE_URL. */
 export function getPool(): Pool {
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = connectionString();
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is required");
   }
