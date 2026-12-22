@@ -12,12 +12,13 @@ const globalForDb = globalThis as typeof globalThis & {
  * integration for Vercel, so the app works with either one.
  */
 function connectionString(): string | undefined {
-  return (
+  const raw =
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL ||
     process.env.POSTGRES_PRISMA_URL ||
-    process.env.POSTGRES_URL_NON_POOLING
-  );
+    process.env.POSTGRES_URL_NON_POOLING;
+  // Copy-paste safety: drop spaces and wrapping quotes around the value.
+  return raw ? raw.trim().replace(/^["']|["']$/g, "") : undefined;
 }
 
 /** Create the connection pool on first use, so builds do not need DATABASE_URL. */

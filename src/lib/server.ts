@@ -3,11 +3,20 @@ import type { FeatureRow } from "@/db/schema";
 import type { FeatureDTO } from "./types";
 import type { Geometry, Kind } from "./geo";
 
-/** Turn an unexpected database error into a JSON reply with a readable message. */
+/** Turn an unexpected database error into a JSON reply with a short, readable cause. */
 export function fail(e: unknown) {
   console.error("[api]", e);
-  const message = e instanceof Error ? e.message : "Server error";
-  return NextResponse.json({ error: `Database error: ${message}` }, { status: 500 });
+  const cause = (e instanceof Error ? (e as { cause?: unknown }).cause : undefined) as
+    | { message?: string; code?: string; detail?: string; constraint?: string }
+    | undefined;
+  const base = cause?.message || (e instanceof Error ? e.message : "Server error");
+  const extra = [cause?.code, cause?.detail, cause?.constraint && `constraint ${cause.constraint}`]
+    .filter(Boolean)
+    .join(" · ");
+  return NextResponse.json(
+    { error: `Database error: ${base}${extra ? ` (${extra})` : ""}` },
+    { status: 500 },
+  );
 }
 
 export function toFeatureDTO(r: FeatureRow): FeatureDTO {

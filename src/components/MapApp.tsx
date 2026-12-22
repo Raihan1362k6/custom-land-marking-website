@@ -100,9 +100,10 @@ export default function MapApp() {
         setFeatures(f);
         setLoaded(true);
       })
-      .catch(() => {
+      .catch((e) => {
         setLoaded(true);
-        toast("Could not load your saved places.");
+        const why = e instanceof Error && e.message ? ` ${e.message.slice(0, 240)}` : "";
+        toast(`Could not load your saved places.${why}`);
       });
   }, [toast]);
 
