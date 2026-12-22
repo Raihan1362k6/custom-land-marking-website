@@ -59,8 +59,9 @@ export default function MapApp() {
   const [layers, setLayers] = useState<LayerDTO[]>([]);
   const [features, setFeatures] = useState<FeatureDTO[]>([]);
   const [hidden, setHidden] = useState<Set<number>>(new Set());
-  const [base, setBaseState] = useState<Base>("dark");
-  const [prevBase, setPrevBase] = useState<Base>("dark");
+  // Satellite imagery is the default view every time the page opens.
+  const [base, setBaseState] = useState<Base>("sat");
+  const [prevBase, setPrevBase] = useState<Base>("sat");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [justCreated, setJustCreated] = useState(false);
@@ -93,8 +94,6 @@ export default function MapApp() {
   // ---------- data load ----------
   useEffect(() => {
     setIsMac(/Mac|iPhone|iPad/.test(navigator.platform));
-    const saved = localStorage.getItem("base") as Base | null;
-    if (saved === "street" || saved === "sat" || saved === "dark") setBaseState(saved);
     Promise.all([api.layers(), api.features()])
       .then(([l, f]) => {
         setLayers(l);
@@ -598,7 +597,6 @@ export default function MapApp() {
     const map = mapRef.current;
     if (!map || !ready) return;
     setBase(map, base);
-    localStorage.setItem("base", base);
     // Satellite photos around Chechra are sharp up to zoom 18 only. Stop at 18
     // so the last zoom step shows 1:1 pixels and never stretches the photo.
     const maxZ = base === "sat" ? 18 : 19.5;
@@ -822,7 +820,7 @@ export default function MapApp() {
       { id: "pin", title: "Drop a marker", hint: "pin place point", run: () => startMode("point") },
       { id: "line", title: "Draw a line", hint: "road path canal boundary", run: () => startMode("line") },
       { id: "sat", title: "Satellite imagery", hint: "aerial photo", run: () => setBaseState("sat") },
-      { id: "dark", title: "Dark map", hint: "default theme", run: () => setBaseState("dark") },
+      { id: "dark", title: "Dark map", hint: "night style", run: () => setBaseState("dark") },
       { id: "street", title: "Street map", hint: "light map", run: () => setBaseState("street") },
       { id: "all", title: "Show all layers", hint: "reveal everything", run: () => setHidden(new Set()) },
       { id: "me", title: "My location", hint: "gps where am i", run: locate },
