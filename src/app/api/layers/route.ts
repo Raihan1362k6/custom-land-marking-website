@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { layers } from "@/db/schema";
 import { sanitizeColor, sanitizeStr } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const db = getDb();
   let rows = await db.select().from(layers).orderBy(asc(layers.sortOrder), asc(layers.id));
   if (rows.length === 0) {
     await db.insert(layers).values([
@@ -19,6 +20,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const db = getDb();
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const name = sanitizeStr(body.name, 80)?.trim();
   if (!name) return NextResponse.json({ error: "Name required" }, { status: 400 });
